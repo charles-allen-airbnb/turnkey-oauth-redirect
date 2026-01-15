@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnkey - OAuth Redirect</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+        }
+        h1 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .status {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .manual-link {
+            display: none;
+            margin-top: 20px;
+            padding: 15px 30px;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        .manual-link:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔑 Turnkey</h1>
+        <div id="spinner" class="spinner"></div>
+        <p id="status" class="status">Redirecting to app...</p>
+        <div id="error" class="error" style="display: none;"></div>
+        <a id="manual-link" class="manual-link" href="#">Open Turnkey App</a>
+    </div>
+
+    <script>
+        (function() {
+            // Get URL parameters
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get('code');
+            const state = params.get('state');
+            const error = params.get('error');
+            const errorDescription = params.get('error_description');
+
+            const statusEl = document.getElementById('status');
+            const spinnerEl = document.getElementById('spinner');
+            const errorEl = document.getElementById('error');
+            const manualLinkEl = document.getElementById('manual-link');
+
+            // Build the app redirect URL
+            let appUrl = 'turnkey://oauth/callback?';
+            const appParams = new URLSearchParams();
+
+            if (code) appParams.set('code', code);
+            if (state) appParams.set('state', state);
+            if (error) appParams.set('error', error);
+            if (errorDescription) appParams.set('error_description', errorDescription);
+
+            appUrl += appParams.toString();
+
+            // Show error if OAuth failed
+            if (error) {
+                spinnerEl.style.display = 'none';
+                statusEl.textContent = 'Authentication failed';
+                errorEl.style.display = 'block';
+                errorEl.textContent = errorDescription || error;
+            }
+
+            // Set up manual link
+            manualLinkEl.href = appUrl;
+
+            // Try to redirect to the app
+            function tryRedirect() {
+                window.location.href = appUrl;
+
+                // Show manual link after a delay (in case redirect doesn't work)
+                setTimeout(function() {
+                    statusEl.textContent = 'If the app doesn\'t open automatically, tap the button below:';
+                    spinnerEl.style.display = 'none';
+                    manualLinkEl.style.display = 'inline-block';
+                }, 2000);
+            }
+
+            // Start redirect
+            if (code || error) {
+                tryRedirect();
+            } else {
+                // No OAuth parameters - show error
+                spinnerEl.style.display = 'none';
+                statusEl.textContent = 'Missing OAuth parameters';
+                errorEl.style.display = 'block';
+                errorEl.textContent = 'No authorization code received. Please try logging in again from the Turnkey app.';
+            }
+        })();
+    </script>
+</body>
+</html>
